@@ -6,7 +6,7 @@
   "license": "MIT",
   "description": "Slow browser RTS. Homestead before the war.",
   "scripts": {
-    "test": "node --test sim/src/map.test.mjs sim/src/accord.test.mjs sim/src/person.test.mjs sim/src/buildings.test.mjs sim/src/beast.test.mjs client/src/terrain.test.mjs",
+    "test": "node --test sim/src/map.test.mjs sim/src/accord.test.mjs sim/src/person.test.mjs sim/src/buildings.test.mjs sim/src/beast.test.mjs sim/src/save.test.mjs client/src/terrain.test.mjs",
     "map": "node sim/bin/map.mjs",
     "client": "node client/serve.mjs"
   },

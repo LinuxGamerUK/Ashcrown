@@ -11,6 +11,7 @@ import {
 import { blocksOf, hasShelter, placeBuilding } from "/sim/src/buildings.mjs";
 import { buildTerrainGeometry } from "./terrain.mjs";
 import { createPerson, stepPerson, plotAt } from "/sim/src/person.mjs";
+import { capture, restore, SaveRejected } from "/sim/src/save.mjs";
 import { createStalker, stepCombat } from "/sim/src/beast.mjs";
 
 const status = document.querySelector("#status");
@@ -239,10 +240,7 @@ try {
   }
 
   const life = setInterval(() => {
-    if (!person.alive) {
-      clearInterval(life);
-      return;
-    }
+    if (!person.alive) return;
     ({ person, plot, order } = stepPerson(person, hearth, plot, {
       blocks: blocksOf(stakes),
       shelter: hasShelter(stakes),
@@ -262,6 +260,37 @@ try {
     if (event.key === "1") tool = "stake";
     if (event.key === "2") tool = "shelter";
     if (event.key === "3") tool = "wall";
+    if (event.key === "s" || event.key === "S") {
+      const snap = capture({ seed, hearth, buildings: stakes, person, plot, beast, order });
+      localStorage.setItem(`ashcrown:${seed}`, JSON.stringify(snap));
+      writeStatus("saved");
+      return;
+    }
+    if (event.key === "l" || event.key === "L") {
+      try {
+        const raw = localStorage.getItem(`ashcrown:${seed}`);
+        if (!raw) {
+          writeStatus("nothing saved");
+          return;
+        }
+        const back = restore(map, JSON.parse(raw));
+        hearth = back.hearth;
+        stakes = back.buildings;
+        person = back.person;
+        plot = back.plot;
+        beast = back.beast;
+        order = back.order;
+        redraw();
+        placePersonMesh();
+        placePlotMesh();
+        placeBeastMesh();
+        placeOrderMesh();
+        writeStatus("loaded");
+      } catch (err) {
+        status.textContent = err instanceof SaveRejected ? err.message : "save could not be read";
+      }
+      return;
+    }
     writeStatus();
   });
 
