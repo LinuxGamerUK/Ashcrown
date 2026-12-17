@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Ashcrown</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #14110e; overflow: hidden; }
+    canvas { display: block; }
+    p {
+      position: fixed;
+      left: 12px;
+      bottom: 10px;
+      margin: 0;
+      color: #d7cbb8;
+      font: 13px/1.4 sans-serif;
+    }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "/vendor/three/build/three.webgpu.js",
+      "three/webgpu": "/vendor/three/build/three.webgpu.js",
+      "three/tsl": "/vendor/three/build/three.tsl.js",
+      "three/addons/": "/vendor/three/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <p id="status">building terrain</p>
+  <script type="module" src="/client/src/main.mjs"></script>
+</body>
+</html>

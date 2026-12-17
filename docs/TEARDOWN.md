@@ -4,9 +4,10 @@ This repository is the file inventory. Source, art, exports, and design notes fo
 
 ## Today
 
-- No package has been installed for this project.
+- No operating-system package has been installed for this project.
+- The only dependency is `three`, installed inside this repository with npm. `node_modules/` is gitignored. Deleting the project directory removes it.
 - No hosted runtime exists. There is no container, no data directory, and no hostname.
-- Deleting the project directory removes every project file, including generated maps under `data/`. That directory is gitignored. It is not a dependency and it is not uploaded.
+- Deleting the project directory removes every project file, including `node_modules/` and generated maps under `data/`. `data/` is gitignored. It is not uploaded.
 
 ## If a hosted test is added later
 
