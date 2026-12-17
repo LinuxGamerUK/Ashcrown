@@ -1,15 +1,25 @@
 import * as THREE from "three/webgpu";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { generateMap, SeedRejected } from "/sim/src/map.mjs";
+import {
+  keepInside,
+  nearestSocket,
+  placeHearth,
+  placeStake,
+  PlacementRejected,
+} from "/sim/src/accord.mjs";
 import { buildTerrainGeometry } from "./terrain.mjs";
 
 const status = document.querySelector("#status");
 const params = new URLSearchParams(location.search);
 const seed = params.get("seed") || "ashcrown";
+const SOCKET_CLICK = 6;
 
 try {
   const map = generateMap(seed);
   const built = buildTerrainGeometry(map);
+  let hearth = placeHearth(map, 0);
+  let stakes = [];
 
   const renderer = new THREE.WebGPURenderer({
     antialias: true,
@@ -25,12 +35,54 @@ try {
   geometry.setAttribute("color", new THREE.BufferAttribute(built.colors, 3));
   geometry.setIndex(new THREE.BufferAttribute(built.indices, 1));
 
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x14110e);
-  scene.add(new THREE.Mesh(
+  const terrain = new THREE.Mesh(
     geometry,
     new THREE.MeshBasicMaterial({ vertexColors: true }),
-  ));
+  );
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x14110e);
+  scene.add(terrain);
+
+  const markers = new THREE.Group();
+  scene.add(markers);
+
+  function ground(x, y, lift) {
+    const i = y * map.size + x;
+    const h = map.layers.water[i] ? map.rules.seaLevel : map.layers.height[i];
+    return new THREE.Vector3(
+      x - map.size / 2,
+      (h / 255) * built.heightScale + lift,
+      y - map.size / 2,
+    );
+  }
+
+  function post(x, y, height, color) {
+    const mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(1.4, height, 1.4),
+      new THREE.MeshBasicMaterial({ color }),
+    );
+    const at = ground(x, y, height / 2);
+    mesh.position.copy(at);
+    return mesh;
+  }
+
+  function redraw() {
+    markers.clear();
+    for (const site of map.sockets) {
+      const active = site.id === hearth.socketId;
+      markers.add(post(site.x, site.y, active ? 14 : 5, active ? 0xf0c36a : 0x8a7a62));
+    }
+    for (const stake of stakes) markers.add(post(stake.x, stake.y, 3, 0xd7d2c8));
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(hearth.radius - 0.35, hearth.radius, 64),
+      new THREE.MeshBasicMaterial({ color: 0xf0c36a, side: THREE.DoubleSide }),
+    );
+    const at = ground(hearth.x, hearth.y, 0.4);
+    ring.position.copy(at);
+    ring.rotation.x = -Math.PI / 2;
+    markers.add(ring);
+    status.textContent = `${seed} · hearth ${hearth.socketId} · ${stakes.length} stakes · right-click a post to move, right-click inside the ring to stake`;
+  }
 
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 2000);
   camera.position.set(160, 130, 160);
@@ -39,19 +91,53 @@ try {
   controls.maxPolarAngle = Math.PI * 0.49;
   controls.update();
 
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  let down = null;
+
+  renderer.domElement.addEventListener("contextmenu", (event) => event.preventDefault());
+  renderer.domElement.addEventListener("pointerdown", (event) => {
+    if (event.button !== 2) return;
+    down = { x: event.clientX, y: event.clientY };
+  });
+  renderer.domElement.addEventListener("pointerup", (event) => {
+    if (event.button !== 2 || !down) return;
+    const moved = Math.hypot(event.clientX - down.x, event.clientY - down.y);
+    down = null;
+    if (moved > 5) return;
+    pointer.x = (event.clientX / innerWidth) * 2 - 1;
+    pointer.y = -(event.clientY / innerHeight) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    const hit = raycaster.intersectObject(terrain)[0];
+    if (!hit) return;
+    const x = Math.round(hit.point.x + map.size / 2);
+    const y = Math.round(hit.point.z + map.size / 2);
+    const socket = nearestSocket(map, x, y, SOCKET_CLICK);
+    if (socket) {
+      hearth = placeHearth(map, socket.id);
+      stakes = keepInside(hearth, stakes);
+      redraw();
+      return;
+    }
+    try {
+      stakes = stakes.concat(placeStake(hearth, x, y));
+      redraw();
+    } catch (err) {
+      if (err instanceof PlacementRejected) status.textContent = err.message;
+    }
+  });
+
   addEventListener("resize", () => {
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(innerWidth, innerHeight);
   });
 
+  redraw();
   renderer.setAnimationLoop(() => {
     controls.update();
     renderer.render(scene, camera);
   });
-
-  const water = map.layers.water.reduce((sum, cell) => sum + cell, 0);
-  status.textContent = `${seed} · ${map.size}² · ${water} water · drag to look`;
 } catch (err) {
   status.textContent = err instanceof SeedRejected ? err.message : "terrain failed";
 }

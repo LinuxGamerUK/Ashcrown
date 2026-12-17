@@ -6,7 +6,7 @@ The seed always places ten start sockets. Fewer players occupy a subset. The ser
 
 1. Map, no graphics. A seed goes in. Height, water, fertility, wrecks, wildlife, and ten legal start sockets come out. A seed that cannot place ten sockets is rejected. Done: `node --test`.
 2. A camera on that data. Terrain only. `node client/serve.mjs`, then open the local page. Drag to orbit.
-3. One hearth, placed only in a start socket. Buildings do nothing outside its radius.
+3. One hearth, placed only in a start socket. Buildings do nothing outside its radius. Right-click a socket post to move the hearth. Right-click inside the ring to place a stake. A stake outside is refused.
 4. One person, three needs (food, rest, warmth), one job (haul). The world can kill you with no enemy.
 5. A food chain. Grow, harvest, eat.
 6. A wall and a second building.
