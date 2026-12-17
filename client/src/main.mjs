@@ -10,6 +10,7 @@ import {
 import { blocksOf, hasShelter, placeBuilding } from "/sim/src/buildings.mjs";
 import { buildTerrainGeometry } from "./terrain.mjs";
 import { createPerson, stepPerson, plotAt } from "/sim/src/person.mjs";
+import { createStalker, stepCombat } from "/sim/src/beast.mjs";
 
 const status = document.querySelector("#status");
 const params = new URLSearchParams(location.search);
@@ -24,6 +25,7 @@ try {
   let tool = "stake";
   let person = createPerson(hearth);
   let plot = plotAt(map, hearth);
+  let beast = createStalker(map, hearth);
 
   const renderer = new THREE.WebGPURenderer({
     antialias: true,
@@ -130,7 +132,7 @@ try {
     }
     const job = person.carrying ? "carrying" : "hauling";
     const note = extra ? ` · ${extra}` : "";
-    status.textContent = `${seed} · food ${person.food} · rest ${person.rest} · warmth ${person.warmth} · crop ${plot.growth} · ${job} · ${tool}${note}`;
+    status.textContent = `${seed} · food ${person.food} · rest ${person.rest} · warmth ${person.warmth} · hp ${person.health} · crop ${plot.growth} · stalker ${beast.alive ? beast.health : "dead"} · ${job} · ${tool}${note}`;
   }
 
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 2000);
@@ -188,6 +190,18 @@ try {
   );
   scene.add(personMesh);
   scene.add(plotMesh);
+  const beastMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(1.6, 2.4, 2.2),
+    new THREE.MeshBasicMaterial({ color: 0xc45b4a }),
+  );
+  scene.add(beastMesh);
+
+  function placeBeastMesh() {
+    const at = ground(beast.x, beast.y, beast.alive ? 1.2 : 0.3);
+    beastMesh.position.copy(at);
+    beastMesh.scale.y = beast.alive ? 1 : 0.25;
+    beastMesh.material.color.setHex(beast.alive ? 0xc45b4a : 0x6a625c);
+  }
 
   function placePersonMesh() {
     const at = ground(person.x, person.y, person.alive ? 1.6 : 0.4);
@@ -211,7 +225,11 @@ try {
       blocks: blocksOf(stakes),
       shelter: hasShelter(stakes),
     }));
+    if (person.alive && beast.alive) {
+      ({ person, beast } = stepCombat(person, beast, hearth, blocksOf(stakes)));
+    }
     placePersonMesh();
+    placeBeastMesh();
     placePlotMesh();
     writeStatus();
   }, 250);
@@ -232,6 +250,7 @@ try {
   redraw();
   placePersonMesh();
   placePlotMesh();
+  placeBeastMesh();
   renderer.setAnimationLoop(() => {
     controls.update();
     renderer.render(scene, camera);

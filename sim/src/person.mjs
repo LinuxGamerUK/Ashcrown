@@ -19,6 +19,7 @@ export function createPerson(hearth) {
     food: 100,
     rest: 100,
     warmth: 100,
+    health: 40,
     carrying: false,
     alive: true,
     cause: null,
