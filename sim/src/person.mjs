@@ -40,9 +40,34 @@ function grow(plot, hearth) {
   return next;
 }
 
+function move(next, tx, ty, blocks) {
+  const sx = toward(next.x, tx);
+  const sy = toward(next.y, ty);
+  if (!blocks(sx, sy)) {
+    next.x = sx;
+    next.y = sy;
+    return;
+  }
+  if (sx !== next.x && !blocks(sx, next.y)) {
+    next.x = sx;
+    return;
+  }
+  if (sy !== next.y && !blocks(next.x, sy)) {
+    next.y = sy;
+    return;
+  }
+  if (!blocks(next.x, next.y + 1)) {
+    next.y += 1;
+    return;
+  }
+  if (!blocks(next.x, next.y - 1)) next.y -= 1;
+}
+
 // One tick. The plot is copied. Growth only advances inside the hearth.
-export function stepPerson(person, hearth, plot) {
+export function stepPerson(person, hearth, plot, site = {}) {
   if (!person.alive) return { person, plot };
+  const blocks = site.blocks || (() => false);
+  const restGain = site.shelter ? 3 : 2;
   const next = { ...person };
   const field = grow(plot, hearth);
   const ripe = field && field.growth >= CROP_RIPE;
@@ -54,25 +79,22 @@ export function stepPerson(person, hearth, plot) {
       next.carrying = true;
       field.growth = 0;
     } else {
-      next.x = toward(next.x, field.x);
-      next.y = toward(next.y, field.y);
+      move(next, field.x, field.y, blocks);
     }
   } else if (next.carrying) {
     if (atHearth) {
       next.carrying = false;
       next.food = clampNeed(next.food + 50);
     } else {
-      next.x = toward(next.x, hearth.x);
-      next.y = toward(next.y, hearth.y);
+      move(next, hearth.x, hearth.y, blocks);
     }
   } else if (!atHearth) {
-    next.x = toward(next.x, hearth.x);
-    next.y = toward(next.y, hearth.y);
+    move(next, hearth.x, hearth.y, blocks);
   }
 
   const resting = next.x === hearth.x && next.y === hearth.y && !next.carrying;
   next.food = clampNeed(next.food - 1);
-  next.rest = clampNeed(next.rest + (resting ? 2 : -1));
+  next.rest = clampNeed(next.rest + (resting ? restGain : -1));
   next.warmth = clampNeed(next.warmth + (inAccord(hearth, next.x, next.y) ? 2 : -3));
 
   if (next.food <= 0) {

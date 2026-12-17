@@ -5,9 +5,9 @@ import {
   keepInside,
   nearestSocket,
   placeHearth,
-  placeStake,
   PlacementRejected,
 } from "/sim/src/accord.mjs";
+import { blocksOf, hasShelter, placeBuilding } from "/sim/src/buildings.mjs";
 import { buildTerrainGeometry } from "./terrain.mjs";
 import { createPerson, stepPerson, plotAt } from "/sim/src/person.mjs";
 
@@ -21,6 +21,7 @@ try {
   const built = buildTerrainGeometry(map);
   let hearth = placeHearth(map, 0);
   let stakes = [];
+  let tool = "stake";
   let person = createPerson(hearth);
   let plot = plotAt(map, hearth);
 
@@ -75,7 +76,21 @@ try {
       const active = site.id === hearth.socketId;
       markers.add(post(site.x, site.y, active ? 14 : 5, active ? 0xf0c36a : 0x8a7a62));
     }
-    for (const stake of stakes) markers.add(post(stake.x, stake.y, 3, 0xd7d2c8));
+    for (const building of stakes) {
+      if (building.kind === "wall") {
+        const slab = new THREE.Mesh(
+          new THREE.BoxGeometry(2.2, 1.1, 0.7),
+          new THREE.MeshBasicMaterial({ color: 0xb7b1a6 }),
+        );
+        const at = ground(building.x, building.y, 0.55);
+        slab.position.copy(at);
+        markers.add(slab);
+      } else if (building.kind === "shelter") {
+        markers.add(post(building.x, building.y, 7, 0x8f5a3c));
+      } else {
+        markers.add(post(building.x, building.y, 3, 0xd7d2c8));
+      }
+    }
     const segments = 96;
     const positions = new Float32Array(segments * 6);
     const indices = [];
@@ -115,7 +130,7 @@ try {
     }
     const job = person.carrying ? "carrying" : "hauling";
     const note = extra ? ` · ${extra}` : "";
-    status.textContent = `${seed} · food ${person.food} · rest ${person.rest} · warmth ${person.warmth} · crop ${plot.growth} · ${job}${note}`;
+    status.textContent = `${seed} · food ${person.food} · rest ${person.rest} · warmth ${person.warmth} · crop ${plot.growth} · ${job} · ${tool}${note}`;
   }
 
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 2000);
@@ -156,7 +171,7 @@ try {
       return;
     }
     try {
-      stakes = stakes.concat(placeStake(hearth, x, y));
+      stakes = placeBuilding(hearth, stakes, x, y, tool, plot);
       redraw();
     } catch (err) {
       if (err instanceof PlacementRejected) status.textContent = err.message;
@@ -192,11 +207,21 @@ try {
       clearInterval(life);
       return;
     }
-    ({ person, plot } = stepPerson(person, hearth, plot));
+    ({ person, plot } = stepPerson(person, hearth, plot, {
+      blocks: blocksOf(stakes),
+      shelter: hasShelter(stakes),
+    }));
     placePersonMesh();
     placePlotMesh();
     writeStatus();
   }, 250);
+
+  addEventListener("keydown", (event) => {
+    if (event.key === "1") tool = "stake";
+    if (event.key === "2") tool = "shelter";
+    if (event.key === "3") tool = "wall";
+    writeStatus();
+  });
 
   addEventListener("resize", () => {
     camera.aspect = innerWidth / innerHeight;
