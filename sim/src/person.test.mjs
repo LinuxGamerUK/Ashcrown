@@ -72,6 +72,40 @@ test("rest falls on the walk and recovers at the hearth", () => {
   assert.equal(person.rest, 42);
 });
 
+test("leaving home costs signal and a failing signal turns them back", () => {
+  let person = createPerson(hearth);
+  let plot = { x: 14, y: 10, growth: 0 };
+  let order = { x: 10, y: 40 };
+  let left = false;
+  for (let i = 0; i < 40 && order; i++) {
+    const before = person.signal;
+    ({ person, plot, order } = stepPerson(person, hearth, plot, { order }));
+    if (!inAccord(hearth, person.x, person.y)) {
+      assert.ok(person.signal < before);
+      left = true;
+      break;
+    }
+  }
+  assert.equal(left, true);
+  person.signal = 20;
+  order = { x: 10, y: 50 };
+  const y = person.y;
+  ({ person, order } = stepPerson(person, hearth, plot, { order }));
+  assert.equal(order, null);
+  assert.ok(person.y < y);
+});
+
+test("signal can kill outside the ring", () => {
+  let person = createPerson(hearth);
+  person.x = 40;
+  person.y = 40;
+  person.signal = 2;
+  person.warmth = 80;
+  ({ person } = stepPerson(person, hearth, { x: 14, y: 10, growth: 0 }));
+  assert.equal(person.alive, false);
+  assert.equal(person.cause, "signal");
+});
+
 test("cold kills with no enemy", () => {
   const map = generateMap("ashcrown");
   const home = placeHearth(map, 0);

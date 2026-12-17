@@ -11,7 +11,7 @@ The seed always places ten start sockets. Fewer players occupy a subset. The ser
 5. A food chain. Grow, harvest, eat. One crop inside the ring grows, is cut when ripe, and is eaten at the hearth. A crop outside the ring never grows, and hunger still kills.
 6. A wall and a second building. Keys 1, 2, and 3 choose a stake, a shelter, or a wall. All three must stand inside the ring. One shelter. A wall is not a tile the person can cross. The shelter makes rest return faster at the hearth.
 7. One hostile animal. Combat is a system before it is a faction. A red stalker circles outside the ring and will not enter while the person is home. If the person is outside and they meet, both lose health. Either can die of it.
-8. Leaving home hurts. Food, warmth, and signal, not a timer that forbids combat.
+8. Leaving home hurts. Food, warmth, and signal, not a timer that forbids combat. A right-click outside the ring sends the person there. Signal and warmth fall outside and recover inside. Low signal turns them back. The stalker can still meet them out there.
 9. Save and load from the seed plus a snapshot.
 10. An opponent that plays through the same fog as a player.
 11. Two browsers, one match, one shared homestead.

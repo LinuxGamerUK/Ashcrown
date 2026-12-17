@@ -26,6 +26,7 @@ try {
   let person = createPerson(hearth);
   let plot = plotAt(map, hearth);
   let beast = createStalker(map, hearth);
+  let order = null;
 
   const renderer = new THREE.WebGPURenderer({
     antialias: true,
@@ -132,7 +133,7 @@ try {
     }
     const job = person.carrying ? "carrying" : "hauling";
     const note = extra ? ` · ${extra}` : "";
-    status.textContent = `${seed} · food ${person.food} · rest ${person.rest} · warmth ${person.warmth} · hp ${person.health} · crop ${plot.growth} · stalker ${beast.alive ? beast.health : "dead"} · ${job} · ${tool}${note}`;
+    status.textContent = `${seed} · food ${person.food} · rest ${person.rest} · warmth ${person.warmth} · signal ${person.signal} · hp ${person.health} · crop ${plot.growth} · stalker ${beast.alive ? beast.health : "dead"} · ${order ? "out" : job} · ${tool}${note}`;
   }
 
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 2000);
@@ -168,15 +169,23 @@ try {
       hearth = placeHearth(map, socket.id);
       stakes = keepInside(hearth, stakes);
       plot = plotAt(map, hearth, plot.growth);
+      order = null;
       redraw();
       placePlotMesh();
+      placeOrderMesh();
       return;
     }
     try {
       stakes = placeBuilding(hearth, stakes, x, y, tool, plot);
       redraw();
     } catch (err) {
-      if (err instanceof PlacementRejected) status.textContent = err.message;
+      if (err instanceof PlacementRejected && err.message === "outside the hearth") {
+        order = { x, y };
+        placeOrderMesh();
+        writeStatus();
+      } else if (err instanceof PlacementRejected) {
+        status.textContent = err.message;
+      }
     }
   });
 
@@ -195,6 +204,18 @@ try {
     new THREE.MeshBasicMaterial({ color: 0xc45b4a }),
   );
   scene.add(beastMesh);
+  const orderMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(0.6, 6, 0.6),
+    new THREE.MeshBasicMaterial({ color: 0xd27bff }),
+  );
+  orderMesh.visible = false;
+  scene.add(orderMesh);
+
+  function placeOrderMesh() {
+    orderMesh.visible = Boolean(order);
+    if (!order) return;
+    orderMesh.position.copy(ground(order.x, order.y, 3));
+  }
 
   function placeBeastMesh() {
     const at = ground(beast.x, beast.y, beast.alive ? 1.2 : 0.3);
@@ -221,15 +242,17 @@ try {
       clearInterval(life);
       return;
     }
-    ({ person, plot } = stepPerson(person, hearth, plot, {
+    ({ person, plot, order } = stepPerson(person, hearth, plot, {
       blocks: blocksOf(stakes),
       shelter: hasShelter(stakes),
+      order,
     }));
     if (person.alive && beast.alive) {
       ({ person, beast } = stepCombat(person, beast, hearth, blocksOf(stakes)));
     }
     placePersonMesh();
     placeBeastMesh();
+    placeOrderMesh();
     placePlotMesh();
     writeStatus();
   }, 250);
@@ -251,6 +274,7 @@ try {
   placePersonMesh();
   placePlotMesh();
   placeBeastMesh();
+  placeOrderMesh();
   renderer.setAnimationLoop(() => {
     controls.update();
     renderer.render(scene, camera);

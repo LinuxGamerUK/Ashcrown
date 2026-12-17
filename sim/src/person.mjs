@@ -19,6 +19,7 @@ export function createPerson(hearth) {
     food: 100,
     rest: 100,
     warmth: 100,
+    signal: 100,
     health: 40,
     carrying: false,
     alive: true,
@@ -69,13 +70,18 @@ export function stepPerson(person, hearth, plot, site = {}) {
   if (!person.alive) return { person, plot };
   const blocks = site.blocks || (() => false);
   const restGain = site.shelter ? 3 : 2;
+  const order = site.order || null;
   const next = { ...person };
   const field = grow(plot, hearth);
   const ripe = field && field.growth >= CROP_RIPE;
   const atHearth = next.x === hearth.x && next.y === hearth.y;
   const atPlot = field && next.x === field.x && next.y === field.y;
+  const hurting = next.signal < 30 || next.warmth < 30;
+  const going = order && !hurting && (next.x !== order.x || next.y !== order.y);
 
-  if (!next.carrying && ripe && next.rest >= 40 && next.food < 90) {
+  if (going) {
+    move(next, order.x, order.y, blocks);
+  } else if (!next.carrying && ripe && next.rest >= 40 && next.food < 90) {
     if (atPlot) {
       next.carrying = true;
       field.growth = 0;
@@ -94,9 +100,11 @@ export function stepPerson(person, hearth, plot, site = {}) {
   }
 
   const resting = next.x === hearth.x && next.y === hearth.y && !next.carrying;
+  const home = inAccord(hearth, next.x, next.y);
   next.food = clampNeed(next.food - 1);
   next.rest = clampNeed(next.rest + (resting ? restGain : -1));
-  next.warmth = clampNeed(next.warmth + (inAccord(hearth, next.x, next.y) ? 2 : -3));
+  next.warmth = clampNeed(next.warmth + (home ? 2 : -3));
+  next.signal = clampNeed(next.signal + (home ? 2 : -2));
 
   if (next.food <= 0) {
     next.alive = false;
@@ -107,6 +115,13 @@ export function stepPerson(person, hearth, plot, site = {}) {
   } else if (next.warmth <= 0) {
     next.alive = false;
     next.cause = "warmth";
+  } else if (next.signal <= 0) {
+    next.alive = false;
+    next.cause = "signal";
   }
-  return { person: next, plot: field };
+  let nextOrder = order;
+  if (order && (!next.alive || next.signal < 30 || next.warmth < 30 || (next.x === order.x && next.y === order.y))) {
+    nextOrder = null;
+  }
+  return { person: next, plot: field, order: nextOrder };
 }
