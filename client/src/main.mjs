@@ -9,6 +9,7 @@ import {
   PlacementRejected,
 } from "/sim/src/accord.mjs";
 import { buildTerrainGeometry } from "./terrain.mjs";
+import { createPerson, stepPerson, supplyAt } from "/sim/src/person.mjs";
 
 const status = document.querySelector("#status");
 const params = new URLSearchParams(location.search);
@@ -20,6 +21,8 @@ try {
   const built = buildTerrainGeometry(map);
   let hearth = placeHearth(map, 0);
   let stakes = [];
+  let person = createPerson(hearth);
+  let supply = supplyAt(map, hearth);
 
   const renderer = new THREE.WebGPURenderer({
     antialias: true,
@@ -102,7 +105,17 @@ try {
       ringGeo,
       new THREE.MeshBasicMaterial({ color: 0xf0c36a, side: THREE.DoubleSide }),
     ));
-    status.textContent = `${seed} · hearth ${hearth.socketId} · ${stakes.length} stakes · right-click a post to move, right-click inside the ring to stake`;
+    writeStatus();
+  }
+
+  function writeStatus(extra) {
+    if (!person.alive) {
+      status.textContent = `${seed} · died of ${person.cause}`;
+      return;
+    }
+    const job = person.carrying ? "carrying" : "hauling";
+    const note = extra ? ` · ${extra}` : "";
+    status.textContent = `${seed} · food ${person.food} · rest ${person.rest} · warmth ${person.warmth} · ${job} · meals ${supply.meals}${note}`;
   }
 
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 2000);
@@ -137,6 +150,7 @@ try {
     if (socket) {
       hearth = placeHearth(map, socket.id);
       stakes = keepInside(hearth, stakes);
+      supply = supplyAt(map, hearth, supply.meals);
       redraw();
       return;
     }
@@ -148,6 +162,28 @@ try {
     }
   });
 
+  const personMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(1.1, 3.2, 1.1),
+    new THREE.MeshBasicMaterial({ color: 0x9fd4ff }),
+  );
+  scene.add(personMesh);
+
+  function placePersonMesh() {
+    const at = ground(person.x, person.y, person.alive ? 1.6 : 0.4);
+    personMesh.position.copy(at);
+    personMesh.scale.y = person.alive ? 1 : 0.35;
+  }
+
+  const life = setInterval(() => {
+    if (!person.alive) {
+      clearInterval(life);
+      return;
+    }
+    ({ person, supply } = stepPerson(person, hearth, supply));
+    placePersonMesh();
+    writeStatus();
+  }, 250);
+
   addEventListener("resize", () => {
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
@@ -155,6 +191,7 @@ try {
   });
 
   redraw();
+  placePersonMesh();
   renderer.setAnimationLoop(() => {
     controls.update();
     renderer.render(scene, camera);
