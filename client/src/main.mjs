@@ -1,5 +1,6 @@
 import * as THREE from "three/webgpu";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { generateMap, SeedRejected } from "/sim/src/map.mjs";
 import {
   keepInside,
@@ -49,6 +50,20 @@ try {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x14110e);
   scene.add(terrain);
+  scene.add(new THREE.HemisphereLight(0xffe2c4, 0x243040, 0.95));
+  const sun = new THREE.DirectionalLight(0xffd7b0, 1.45);
+  sun.position.set(80, 140, 30);
+  scene.add(sun);
+
+  const kits = {};
+  const loader = new GLTFLoader();
+  await Promise.all(["hearth", "person", "stalker", "crop", "wall", "shelter", "stake"].map(async (name) => {
+    kits[name] = (await loader.loadAsync(`/art/export/glb/f01/${name}.glb`)).scene;
+  }));
+
+  function kit(name) {
+    return kits[name].clone(true);
+  }
 
   const markers = new THREE.Group();
   scene.add(markers);
@@ -77,22 +92,22 @@ try {
     markers.clear();
     for (const site of map.sockets) {
       const active = site.id === hearth.socketId;
-      markers.add(post(site.x, site.y, active ? 14 : 5, active ? 0xf0c36a : 0x8a7a62));
+      if (active) {
+        const model = kit("hearth");
+        model.position.copy(ground(site.x, site.y, 0));
+        markers.add(model);
+      } else {
+        const model = kit("stake");
+        model.position.copy(ground(site.x, site.y, 0));
+        model.scale.setScalar(0.55);
+        markers.add(model);
+      }
     }
     for (const building of stakes) {
-      if (building.kind === "wall") {
-        const slab = new THREE.Mesh(
-          new THREE.BoxGeometry(2.2, 1.1, 0.7),
-          new THREE.MeshBasicMaterial({ color: 0xb7b1a6 }),
-        );
-        const at = ground(building.x, building.y, 0.55);
-        slab.position.copy(at);
-        markers.add(slab);
-      } else if (building.kind === "shelter") {
-        markers.add(post(building.x, building.y, 7, 0x8f5a3c));
-      } else {
-        markers.add(post(building.x, building.y, 3, 0xd7d2c8));
-      }
+      const kind = building.kind === "wall" || building.kind === "shelter" ? building.kind : "stake";
+      const model = kit(kind);
+      model.position.copy(ground(building.x, building.y, 0));
+      markers.add(model);
     }
     const segments = 96;
     const positions = new Float32Array(segments * 6);
@@ -189,20 +204,11 @@ try {
     }
   });
 
-  const personMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(1.1, 3.2, 1.1),
-    new THREE.MeshBasicMaterial({ color: 0x9fd4ff }),
-  );
-  const plotMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(2.4, 0.35, 2.4),
-    new THREE.MeshBasicMaterial({ color: 0x6b542c }),
-  );
+  const personMesh = kit("person");
+  const plotMesh = kit("crop");
   scene.add(personMesh);
   scene.add(plotMesh);
-  const beastMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(1.6, 2.4, 2.2),
-    new THREE.MeshBasicMaterial({ color: 0xc45b4a }),
-  );
+  const beastMesh = kit("stalker");
   scene.add(beastMesh);
   const orderMesh = new THREE.Mesh(
     new THREE.BoxGeometry(0.6, 6, 0.6),
@@ -218,23 +224,18 @@ try {
   }
 
   function placeBeastMesh() {
-    const at = ground(beast.x, beast.y, beast.alive ? 1.2 : 0.3);
-    beastMesh.position.copy(at);
-    beastMesh.scale.y = beast.alive ? 1 : 0.25;
-    beastMesh.material.color.setHex(beast.alive ? 0xc45b4a : 0x6a625c);
+    beastMesh.position.copy(ground(beast.x, beast.y, 0));
+    beastMesh.scale.y = beast.alive ? 1 : 0.2;
   }
 
   function placePersonMesh() {
-    const at = ground(person.x, person.y, person.alive ? 1.6 : 0.4);
-    personMesh.position.copy(at);
+    personMesh.position.copy(ground(person.x, person.y, 0));
     personMesh.scale.y = person.alive ? 1 : 0.35;
   }
 
   function placePlotMesh() {
-    const at = ground(plot.x, plot.y, 0.25);
-    plotMesh.position.copy(at);
-    const ripe = plot.growth / 100;
-    plotMesh.material.color.setRGB(0.42 - ripe * 0.2, 0.33 + ripe * 0.35, 0.16);
+    plotMesh.position.copy(ground(plot.x, plot.y, 0));
+    plotMesh.scale.y = 0.3 + (plot.growth / 100) * 0.7;
   }
 
   const life = setInterval(() => {

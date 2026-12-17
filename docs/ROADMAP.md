@@ -16,7 +16,7 @@ The seed always places ten start sockets. Fewer players occupy a subset. The ser
 10. An opponent that plays through the same fog as a player.
 11. Two browsers, one match, one shared homestead.
 12. PvP damage, and a reconnect that does not rewind the match.
-13. First real art pass. One faction.
+13. First real art pass. One faction. Started: the Parish blockout is in the scene. Flat colour, no textures. Not finished.
 14. A second faction that breaks a rule the first one relies on. The zone follows a moving home, or units go useless off a network.
 15. The other eight factions, one at a time.
 

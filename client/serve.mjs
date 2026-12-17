@@ -14,6 +14,8 @@ const types = {
   ".css": "text/css; charset=utf-8",
   ".json": "application/json; charset=utf-8",
   ".wasm": "application/wasm",
+  ".glb": "model/gltf-binary",
+  ".png": "image/png",
 };
 
 function localPath(urlPath) {
@@ -23,6 +25,7 @@ function localPath(urlPath) {
   if (clean === "/") rel = join("client", "index.html");
   else if (clean.startsWith("/client/")) rel = clean.slice(1);
   else if (clean.startsWith("/sim/src/") && clean.endsWith(".mjs")) rel = clean.slice(1);
+  else if (clean.startsWith("/art/export/") && (clean.endsWith(".glb") || clean.endsWith(".png"))) rel = clean.slice(1);
   else if (clean.startsWith("/vendor/three/")) rel = join("node_modules", "three", clean.slice("/vendor/three/".length));
   if (!rel) return null;
   const full = normalize(join(root, rel));
