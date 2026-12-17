@@ -13,7 +13,7 @@ The seed always places ten start sockets. Fewer players occupy a subset. The ser
 7. One hostile animal. Combat is a system before it is a faction. A red stalker circles outside the ring and will not enter while the person is home. If the person is outside and they meet, both lose health. Either can die of it.
 8. Leaving home hurts. Food, warmth, and signal, not a timer that forbids combat. A right-click outside the ring sends the person there. Signal and warmth fall outside and recover inside. Low signal turns them back. The stalker can still meet them out there.
 9. Save and load from the seed plus a snapshot. The map is not stored. S saves this seed in the browser. L loads it. A snapshot for another map, or a building outside the hearth, is refused.
-10. An opponent that plays through the same fog as a player.
+10. An opponent that plays through the same fog as a player. A rival homesteads on another socket. Their step is not given the player, so they cannot see you. Their socket cannot be taken.
 11. Two browsers, one match, one shared homestead.
 12. PvP damage, and a reconnect that does not rewind the match.
 13. First real art pass. One faction. Started: the Parish blockout is in the scene. Flat colour, no textures. Not finished.

@@ -13,6 +13,7 @@ import { buildTerrainGeometry } from "./terrain.mjs";
 import { createPerson, stepPerson, plotAt } from "/sim/src/person.mjs";
 import { capture, restore, SaveRejected } from "/sim/src/save.mjs";
 import { createStalker, stepCombat } from "/sim/src/beast.mjs";
+import { claimHearth, createRival, stepRival } from "/sim/src/opponent.mjs";
 
 const status = document.querySelector("#status");
 const params = new URLSearchParams(location.search);
@@ -29,6 +30,7 @@ try {
   let plot = plotAt(map, hearth);
   let beast = createStalker(map, hearth);
   let order = null;
+  let rival = createRival(map, 1);
 
   const renderer = new THREE.WebGPURenderer({
     antialias: true,
@@ -92,8 +94,8 @@ try {
   function redraw() {
     markers.clear();
     for (const site of map.sockets) {
-      const active = site.id === hearth.socketId;
-      if (active) {
+      const home = site.id === hearth.socketId || site.id === rival.hearth.socketId;
+      if (home) {
         const model = kit("hearth");
         model.position.copy(ground(site.x, site.y, 0));
         markers.add(model);
@@ -182,7 +184,12 @@ try {
     const y = Math.round(hit.point.z + map.size / 2);
     const socket = nearestSocket(map, x, y, SOCKET_CLICK);
     if (socket) {
-      hearth = placeHearth(map, socket.id);
+      try {
+        hearth = claimHearth(map, socket.id, [rival.hearth.socketId]);
+      } catch (err) {
+        if (err instanceof PlacementRejected) status.textContent = err.message;
+        return;
+      }
       stakes = keepInside(hearth, stakes);
       plot = plotAt(map, hearth, plot.growth);
       order = null;
@@ -211,6 +218,10 @@ try {
   scene.add(plotMesh);
   const beastMesh = kit("stalker");
   scene.add(beastMesh);
+  const rivalMesh = kit("person");
+  const rivalPlot = kit("crop");
+  scene.add(rivalMesh);
+  scene.add(rivalPlot);
   const orderMesh = new THREE.Mesh(
     new THREE.BoxGeometry(0.6, 6, 0.6),
     new THREE.MeshBasicMaterial({ color: 0xd27bff }),
@@ -234,22 +245,32 @@ try {
     personMesh.scale.y = person.alive ? 1 : 0.35;
   }
 
+  function placeRivalMesh() {
+    rivalMesh.position.copy(ground(rival.person.x, rival.person.y, 0));
+    rivalMesh.scale.y = rival.person.alive ? 1 : 0.35;
+    rivalPlot.position.copy(ground(rival.plot.x, rival.plot.y, 0));
+    rivalPlot.scale.y = 0.3 + (rival.plot.growth / 100) * 0.7;
+  }
+
   function placePlotMesh() {
     plotMesh.position.copy(ground(plot.x, plot.y, 0));
     plotMesh.scale.y = 0.3 + (plot.growth / 100) * 0.7;
   }
 
   const life = setInterval(() => {
-    if (!person.alive) return;
-    ({ person, plot, order } = stepPerson(person, hearth, plot, {
-      blocks: blocksOf(stakes),
-      shelter: hasShelter(stakes),
-      order,
-    }));
-    if (person.alive && beast.alive) {
-      ({ person, beast } = stepCombat(person, beast, hearth, blocksOf(stakes)));
+    if (person.alive) {
+      ({ person, plot, order } = stepPerson(person, hearth, plot, {
+        blocks: blocksOf(stakes),
+        shelter: hasShelter(stakes),
+        order,
+      }));
+      if (person.alive && beast.alive) {
+        ({ person, beast } = stepCombat(person, beast, hearth, blocksOf(stakes)));
+      }
     }
+    if (rival.person.alive) rival = stepRival(rival);
     placePersonMesh();
+    placeRivalMesh();
     placeBeastMesh();
     placeOrderMesh();
     placePlotMesh();
@@ -302,6 +323,7 @@ try {
 
   redraw();
   placePersonMesh();
+  placeRivalMesh();
   placePlotMesh();
   placeBeastMesh();
   placeOrderMesh();
