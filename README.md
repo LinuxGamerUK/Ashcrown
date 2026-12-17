@@ -4,7 +4,14 @@ A slow browser RTS. You build a homestead on a procedural map, keep a small grou
 
 Up to ten players. Solo, co-op, and PvP use the same simulation. Factions are data, not skins. Art in this repository is original.
 
-Nothing here runs yet.
+What runs: a map seed, and nothing else.
+
+```
+node --test
+node sim/bin/map.mjs --seed ashcrown
+```
+
+A seed that cannot place ten homes is rejected. Grids are not printed unless you pass `--full`, and that file is gitignored.
 
 ## Layout
 

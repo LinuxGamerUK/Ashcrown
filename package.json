@@ -1,0 +1,12 @@
+{
+  "name": "ashcrown",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Slow browser RTS. Homestead before the war.",
+  "scripts": {
+    "test": "node --test sim/src/map.test.mjs",
+    "map": "node sim/bin/map.mjs"
+  }
+}

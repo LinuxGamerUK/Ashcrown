@@ -4,7 +4,7 @@ Grey boxes until a match is worth playing. Ten factions are the end of the proje
 
 The seed always places ten start sockets. Fewer players occupy a subset. The server generates the map. The client only draws it.
 
-1. Map, no graphics. A seed goes in. Height, water, fertility, wrecks, wildlife, and ten legal start sockets come out. A seed that cannot place ten sockets is rejected.
+1. Map, no graphics. A seed goes in. Height, water, fertility, wrecks, wildlife, and ten legal start sockets come out. A seed that cannot place ten sockets is rejected. Done: `node --test`.
 2. A camera on that data. Terrain only.
 3. One hearth, placed only in a start socket. Buildings do nothing outside its radius.
 4. One person, three needs (food, rest, warmth), one job (haul). The world can kill you with no enemy.

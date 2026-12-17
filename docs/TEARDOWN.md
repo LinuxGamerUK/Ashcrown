@@ -6,7 +6,7 @@ This repository is the file inventory. Source, art, exports, and design notes fo
 
 - No package has been installed for this project.
 - No hosted runtime exists. There is no container, no data directory, and no hostname.
-- Deleting a checkout removes every project file.
+- Deleting the project directory removes every project file, including generated maps under `data/`. That directory is gitignored. It is not a dependency and it is not uploaded.
 
 ## If a hosted test is added later
 
