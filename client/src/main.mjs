@@ -9,7 +9,7 @@ import {
   PlacementRejected,
 } from "/sim/src/accord.mjs";
 import { buildTerrainGeometry } from "./terrain.mjs";
-import { createPerson, stepPerson, supplyAt } from "/sim/src/person.mjs";
+import { createPerson, stepPerson, plotAt } from "/sim/src/person.mjs";
 
 const status = document.querySelector("#status");
 const params = new URLSearchParams(location.search);
@@ -22,7 +22,7 @@ try {
   let hearth = placeHearth(map, 0);
   let stakes = [];
   let person = createPerson(hearth);
-  let supply = supplyAt(map, hearth);
+  let plot = plotAt(map, hearth);
 
   const renderer = new THREE.WebGPURenderer({
     antialias: true,
@@ -115,7 +115,7 @@ try {
     }
     const job = person.carrying ? "carrying" : "hauling";
     const note = extra ? ` · ${extra}` : "";
-    status.textContent = `${seed} · food ${person.food} · rest ${person.rest} · warmth ${person.warmth} · ${job} · meals ${supply.meals}${note}`;
+    status.textContent = `${seed} · food ${person.food} · rest ${person.rest} · warmth ${person.warmth} · crop ${plot.growth} · ${job}${note}`;
   }
 
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 2000);
@@ -150,8 +150,9 @@ try {
     if (socket) {
       hearth = placeHearth(map, socket.id);
       stakes = keepInside(hearth, stakes);
-      supply = supplyAt(map, hearth, supply.meals);
+      plot = plotAt(map, hearth, plot.growth);
       redraw();
+      placePlotMesh();
       return;
     }
     try {
@@ -166,7 +167,12 @@ try {
     new THREE.BoxGeometry(1.1, 3.2, 1.1),
     new THREE.MeshBasicMaterial({ color: 0x9fd4ff }),
   );
+  const plotMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(2.4, 0.35, 2.4),
+    new THREE.MeshBasicMaterial({ color: 0x6b542c }),
+  );
   scene.add(personMesh);
+  scene.add(plotMesh);
 
   function placePersonMesh() {
     const at = ground(person.x, person.y, person.alive ? 1.6 : 0.4);
@@ -174,13 +180,21 @@ try {
     personMesh.scale.y = person.alive ? 1 : 0.35;
   }
 
+  function placePlotMesh() {
+    const at = ground(plot.x, plot.y, 0.25);
+    plotMesh.position.copy(at);
+    const ripe = plot.growth / 100;
+    plotMesh.material.color.setRGB(0.42 - ripe * 0.2, 0.33 + ripe * 0.35, 0.16);
+  }
+
   const life = setInterval(() => {
     if (!person.alive) {
       clearInterval(life);
       return;
     }
-    ({ person, supply } = stepPerson(person, hearth, supply));
+    ({ person, plot } = stepPerson(person, hearth, plot));
     placePersonMesh();
+    placePlotMesh();
     writeStatus();
   }, 250);
 
@@ -192,6 +206,7 @@ try {
 
   redraw();
   placePersonMesh();
+  placePlotMesh();
   renderer.setAnimationLoop(() => {
     controls.update();
     renderer.render(scene, camera);

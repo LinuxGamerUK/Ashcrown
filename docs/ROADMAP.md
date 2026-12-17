@@ -8,7 +8,7 @@ The seed always places ten start sockets. Fewer players occupy a subset. The ser
 2. A camera on that data. Terrain only. `node client/serve.mjs`, then open the local page. Drag to orbit.
 3. One hearth, placed only in a start socket. Buildings do nothing outside its radius. Right-click a socket post to move the hearth. Right-click inside the ring to place a stake. A stake outside is refused.
 4. One person, three needs (food, rest, warmth), one job (haul). The world can kill you with no enemy. The blue figure hauls a meal from the socket's food to the hearth. Hunger kills if the pile is empty. Cold kills outside the ring.
-5. A food chain. Grow, harvest, eat.
+5. A food chain. Grow, harvest, eat. One crop inside the ring grows, is cut when ripe, and is eaten at the hearth. A crop outside the ring never grows, and hunger still kills.
 6. A wall and a second building.
 7. One hostile animal. Combat is a system before it is a faction.
 8. Leaving home hurts. Food, warmth, and signal, not a timer that forbids combat.

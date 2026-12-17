@@ -1,5 +1,8 @@
 import { inAccord } from "./accord.mjs";
 
+export const CROP_RIPE = 100;
+export const CROP_STEP = 8;
+
 function clampNeed(value) {
   return Math.max(0, Math.min(100, value));
 }
@@ -22,27 +25,37 @@ export function createPerson(hearth) {
   };
 }
 
-export function supplyAt(map, hearth, meals = 8) {
+export function plotAt(map, hearth, growth = 0) {
   const site = map.sockets.find((socket) => socket.id === hearth.socketId);
   const cell = site.food[0];
-  return { x: cell.x, y: cell.y, meals };
+  return { x: cell.x, y: cell.y, growth };
 }
 
-// One tick. Supply meals are not mutated; the returned supply is the next pile.
-export function stepPerson(person, hearth, supply) {
-  if (!person.alive) return { person, supply };
-  const next = { ...person };
-  const pile = supply ? { ...supply } : null;
-  const atHearth = next.x === hearth.x && next.y === hearth.y;
-  const atPile = pile && next.x === pile.x && next.y === pile.y;
+function grow(plot, hearth) {
+  if (!plot) return null;
+  const next = { ...plot };
+  if (next.growth >= CROP_RIPE) return next;
+  if (!inAccord(hearth, next.x, next.y)) return next;
+  next.growth = Math.min(CROP_RIPE, next.growth + CROP_STEP);
+  return next;
+}
 
-  if (!next.carrying && pile && pile.meals > 0 && next.rest >= 40 && next.food < 90) {
-    if (atPile) {
+// One tick. The plot is copied. Growth only advances inside the hearth.
+export function stepPerson(person, hearth, plot) {
+  if (!person.alive) return { person, plot };
+  const next = { ...person };
+  const field = grow(plot, hearth);
+  const ripe = field && field.growth >= CROP_RIPE;
+  const atHearth = next.x === hearth.x && next.y === hearth.y;
+  const atPlot = field && next.x === field.x && next.y === field.y;
+
+  if (!next.carrying && ripe && next.rest >= 40 && next.food < 90) {
+    if (atPlot) {
       next.carrying = true;
-      pile.meals -= 1;
+      field.growth = 0;
     } else {
-      next.x = toward(next.x, pile.x);
-      next.y = toward(next.y, pile.y);
+      next.x = toward(next.x, field.x);
+      next.y = toward(next.y, field.y);
     }
   } else if (next.carrying) {
     if (atHearth) {
@@ -72,5 +85,5 @@ export function stepPerson(person, hearth, supply) {
     next.alive = false;
     next.cause = "warmth";
   }
-  return { person: next, supply: pile };
+  return { person: next, plot: field };
 }
