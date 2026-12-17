@@ -1,5 +1,7 @@
 // Grid to buffers. No renderer here, so the tests do not need a GPU.
 
+import { biomeAt } from "../../sim/src/map.mjs";
+
 export function buildTerrainGeometry(map, heightScale = 28) {
   const size = map.size;
   const sea = map.rules.seaLevel;
@@ -15,15 +17,29 @@ export function buildTerrainGeometry(map, heightScale = 28) {
       positions[o] = x - size / 2;
       positions[o + 1] = (h / 255) * heightScale;
       positions[o + 2] = y - size / 2;
-      if (water) {
-        colors[o] = 0.18;
-        colors[o + 1] = 0.28;
+      const kind = biomeAt(map, x, y);
+      const fertile = map.layers.fertility[i] / 255;
+      if (kind === "water") {
+        const depth = 1 - map.layers.height[i] / map.rules.seaLevel;
+        colors[o] = 0.08 + depth * 0.04;
+        colors[o + 1] = 0.16 + depth * 0.08;
+        colors[o + 2] = 0.22 + depth * 0.08;
+      } else if (kind === "shore") {
+        colors[o] = 0.62;
+        colors[o + 1] = 0.52;
         colors[o + 2] = 0.34;
-      } else {
-        const fertile = map.layers.fertility[i] / 255;
-        colors[o] = 0.34 - fertile * 0.12;
-        colors[o + 1] = 0.28 + fertile * 0.22;
+      } else if (kind === "highland") {
+        colors[o] = 0.40;
+        colors[o + 1] = 0.42;
+        colors[o + 2] = 0.44;
+      } else if (kind === "scrub") {
+        colors[o] = 0.24 - fertile * 0.04;
+        colors[o + 1] = 0.36 + fertile * 0.08;
         colors[o + 2] = 0.18;
+      } else {
+        colors[o] = 0.42 - fertile * 0.08;
+        colors[o + 1] = 0.32;
+        colors[o + 2] = 0.22;
       }
     }
   }

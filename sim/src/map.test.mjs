@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { SeedRejected, checksum, generateMap } from "./map.mjs";
+import { SeedRejected, biomeAt, checksum, generateMap } from "./map.mjs";
 
 const SEED = "ashcrown";
 
@@ -79,4 +79,30 @@ test("two seeds are not the same map", () => {
   const a = checksum(generateMap("ashcrown"));
   const b = checksum(generateMap("halcyon"));
   assert.notEqual(a, b);
+});
+
+test("biomes and stones come from the seed and stay off the homes", () => {
+  const map = generateMap(SEED);
+  const again = generateMap(SEED);
+  assert.equal(map.stones.length, 36);
+  assert.deepEqual(map.stones, again.stones);
+  let sawWater = false;
+  let sawShore = false;
+  let sawLand = false;
+  for (let y = 0; y < map.size && (!sawWater || !sawShore || !sawLand); y++) {
+    for (let x = 0; x < map.size; x++) {
+      const kind = biomeAt(map, x, y);
+      if (kind === "water") sawWater = true;
+      else if (kind === "shore") sawShore = true;
+      else sawLand = true;
+    }
+  }
+  assert.equal(sawWater && sawShore && sawLand, true);
+  const limit = map.rules.homeRadius + 8;
+  for (const stone of map.stones) {
+    assert.equal(map.layers.water[stone.y * map.size + stone.x], 0);
+    for (const site of map.sockets) {
+      assert.ok(Math.hypot(stone.x - site.x, stone.y - site.y) >= limit);
+    }
+  }
 });

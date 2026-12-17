@@ -266,6 +266,22 @@ function scatter(terrain, size, sockets, rng, count, kinds, rules, landOnly) {
   return placed;
 }
 
+export function biomeAt(map, x, y) {
+  const size = map.size;
+  const i = y * size + x;
+  if (map.layers.water[i]) return "water";
+  const h = map.layers.height[i];
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const nx = x + dx;
+    const ny = y + dy;
+    if (nx < 0 || ny < 0 || nx >= size || ny >= size) continue;
+    if (map.layers.water[ny * size + nx]) return "shore";
+  }
+  if (h >= 176) return "highland";
+  if (map.layers.fertility[i] >= 150) return "scrub";
+  return "ash";
+}
+
 export function checksum(map) {
   let h = 2166136261;
   for (const layer of [map.layers.height, map.layers.water, map.layers.fertility]) {
@@ -326,9 +342,11 @@ export function generateMap(seed, overrides = {}) {
   }));
   let wrecks;
   let wildlife;
+  let stones;
   try {
     wrecks = scatter(terrain, size, detailed, rng, rules.wreckCount, WRECKS, rules, true);
     wildlife = scatter(terrain, size, detailed, rng, rules.wildlifeCount, WILDLIFE, rules, true);
+    stones = scatter(terrain, size, detailed, rng, 36, ["rock"], rules, true);
   } catch (err) {
     if (err instanceof SeedRejected) err.seed = seedText;
     throw err;
@@ -349,5 +367,6 @@ export function generateMap(seed, overrides = {}) {
     sockets: detailed,
     wrecks,
     wildlife,
+    stones,
   };
 }

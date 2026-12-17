@@ -1,0 +1,12 @@
+[
+  {"id": "f01", "name": "Parish of Ember", "home": "A stone ring and a fire. People in cloth."},
+  {"id": "f02", "name": "Glass Choir", "home": "A pale spire. People like shards."},
+  {"id": "f03", "name": "Cinder Host", "home": "A wide iron disc. People squat and heavy."},
+  {"id": "f04", "name": "Moth Archive", "home": "Wing plates. People under a wide cloak."},
+  {"id": "f05", "name": "Brine Court", "home": "A shell dome. People rounded."},
+  {"id": "f06", "name": "The Knot", "home": "Scaffold, not a wall. People like knots of cable."},
+  {"id": "f07", "name": "Hollow Signal", "home": "A dish on a mast. People with an antenna."},
+  {"id": "f08", "name": "Red Veil", "home": "A low arch. People hunched."},
+  {"id": "f09", "name": "Quiet Orbit", "home": "A habitat sphere. People in round suits."},
+  {"id": "f10", "name": "Ash Shepherds", "home": "A staff ring. People tall, with a crook."}
+]

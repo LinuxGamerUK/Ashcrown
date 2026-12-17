@@ -60,12 +60,44 @@ try {
 
   const kits = {};
   const loader = new GLTFLoader();
-  await Promise.all(["hearth", "person", "stalker", "crop", "wall", "shelter", "stake"].map(async (name) => {
-    kits[name] = (await loader.loadAsync(`/art/export/glb/f01/${name}.glb`)).scene;
-  }));
+  const jobs = [];
+  for (const name of ["hearth", "person", "stalker", "crop", "wall", "shelter", "stake"]) {
+    jobs.push(loader.loadAsync(`/art/export/glb/f01/${name}.glb`).then((gltf) => {
+      kits[name] = gltf.scene;
+    }));
+  }
+  for (let id = 2; id <= 10; id++) {
+    const fid = `f${String(id).padStart(2, "0")}`;
+    for (const name of ["hearth", "person"]) {
+      jobs.push(loader.loadAsync(`/art/export/glb/${fid}/${name}.glb`).then((gltf) => {
+        kits[`${fid}-${name}`] = gltf.scene;
+      }));
+    }
+  }
+  for (const name of ["hull", "relay", "silo", "scrub", "rock"]) {
+    jobs.push(loader.loadAsync(`/art/export/glb/world/${name}.glb`).then((gltf) => {
+      kits[name] = gltf.scene;
+    }));
+  }
+  await Promise.all(jobs);
 
   function kit(name) {
     return kits[name].clone(true);
+  }
+
+  const props = new THREE.Group();
+  scene.add(props);
+  function drop(name, x, y) {
+    const model = kit(name);
+    model.position.copy(ground(x, y, 0));
+    model.rotation.y = ((x * 13 + y * 7) % 63) / 10;
+    props.add(model);
+  }
+  for (const wreck of map.wrecks) drop(wreck.kind, wreck.x, wreck.y);
+  for (const stone of map.stones) drop("rock", stone.x, stone.y);
+  for (const animal of map.wildlife) {
+    if (animal.kind === "grazer") drop("scrub", animal.x, animal.y);
+    else if (animal.kind === "burrower") drop("rock", animal.x, animal.y);
   }
 
   const markers = new THREE.Group();
@@ -94,17 +126,11 @@ try {
   function redraw() {
     markers.clear();
     for (const site of map.sockets) {
-      const home = site.id === hearth.socketId || site.id === rival.hearth.socketId;
-      if (home) {
-        const model = kit("hearth");
-        model.position.copy(ground(site.x, site.y, 0));
-        markers.add(model);
-      } else {
-        const model = kit("stake");
-        model.position.copy(ground(site.x, site.y, 0));
-        model.scale.setScalar(0.55);
-        markers.add(model);
-      }
+      const fid = `f${String(site.id + 1).padStart(2, "0")}`;
+      const key = site.id === 0 ? "hearth" : `${fid}-hearth`;
+      const model = kit(key);
+      model.position.copy(ground(site.x, site.y, 0));
+      markers.add(model);
     }
     for (const building of stakes) {
       const kind = building.kind === "wall" || building.kind === "shelter" ? building.kind : "stake";
@@ -218,7 +244,7 @@ try {
   scene.add(plotMesh);
   const beastMesh = kit("stalker");
   scene.add(beastMesh);
-  const rivalMesh = kit("person");
+  const rivalMesh = kit("f02-person");
   const rivalPlot = kit("crop");
   scene.add(rivalMesh);
   scene.add(rivalPlot);
