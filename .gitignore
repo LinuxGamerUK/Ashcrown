@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.next/
+data/
+.env
+.env.*
+*.log
+*.db
+*.db-wal
+*.db-shm
+*.blend1
+__pycache__/
+*.pyc
+.DS_Store
+*~

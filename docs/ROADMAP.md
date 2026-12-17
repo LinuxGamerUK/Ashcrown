@@ -1,0 +1,25 @@
+# Roadmap
+
+Grey boxes until a match is worth playing. Ten factions are the end of the project, not the start. One faction exists until the engine survives a second faction that breaks its rules.
+
+The seed always places ten start sockets. Fewer players occupy a subset. The server generates the map. The client only draws it.
+
+1. Map, no graphics. A seed goes in. Height, water, fertility, wrecks, wildlife, and ten legal start sockets come out. A seed that cannot place ten sockets is rejected.
+2. A camera on that data. Terrain only.
+3. One hearth, placed only in a start socket. Buildings do nothing outside its radius.
+4. One person, three needs (food, rest, warmth), one job (haul). The world can kill you with no enemy.
+5. A food chain. Grow, harvest, eat.
+6. A wall and a second building.
+7. One hostile animal. Combat is a system before it is a faction.
+8. Leaving home hurts. Food, warmth, and signal, not a timer that forbids combat.
+9. Save and load from the seed plus a snapshot.
+10. An opponent that plays through the same fog as a player.
+11. Two browsers, one match, one shared homestead.
+12. PvP damage, and a reconnect that does not rewind the match.
+13. First real art pass. One faction.
+14. A second faction that breaks a rule the first one relies on. The zone follows a moving home, or units go useless off a network.
+15. The other eight factions, one at a time.
+
+Attacking is legal from the start, except while headquarters are still being placed: until every hearth is down, players cannot hurt each other or build inside someone else's home. The world is not part of that truce.
+
+Threats scale with time, not with how much a player has stored. Losses buy a quieter stretch. Raids maim and leave.
