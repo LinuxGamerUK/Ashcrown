@@ -73,14 +73,35 @@ try {
       markers.add(post(site.x, site.y, active ? 14 : 5, active ? 0xf0c36a : 0x8a7a62));
     }
     for (const stake of stakes) markers.add(post(stake.x, stake.y, 3, 0xd7d2c8));
-    const ring = new THREE.Mesh(
-      new THREE.RingGeometry(hearth.radius - 0.35, hearth.radius, 64),
+    const segments = 96;
+    const positions = new Float32Array(segments * 6);
+    const indices = [];
+    for (let i = 0; i < segments; i++) {
+      const angle = (i / segments) * Math.PI * 2;
+      const cx = Math.cos(angle);
+      const sy = Math.sin(angle);
+      for (const [slot, radius] of [[0, hearth.radius - 0.7], [1, hearth.radius]]) {
+        const gx = Math.max(0, Math.min(map.size - 1, Math.round(hearth.x + cx * radius)));
+        const gy = Math.max(0, Math.min(map.size - 1, Math.round(hearth.y + sy * radius)));
+        const at = ground(gx, gy, 1.6);
+        const o = (i * 2 + slot) * 3;
+        positions[o] = at.x;
+        positions[o + 1] = at.y;
+        positions[o + 2] = at.z;
+      }
+      const a = i * 2;
+      const b = a + 1;
+      const c = ((i + 1) % segments) * 2;
+      const d = c + 1;
+      indices.push(a, b, c, b, d, c);
+    }
+    const ringGeo = new THREE.BufferGeometry();
+    ringGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    ringGeo.setIndex(indices);
+    markers.add(new THREE.Mesh(
+      ringGeo,
       new THREE.MeshBasicMaterial({ color: 0xf0c36a, side: THREE.DoubleSide }),
-    );
-    const at = ground(hearth.x, hearth.y, 0.4);
-    ring.position.copy(at);
-    ring.rotation.x = -Math.PI / 2;
-    markers.add(ring);
+    ));
     status.textContent = `${seed} · hearth ${hearth.socketId} · ${stakes.length} stakes · right-click a post to move, right-click inside the ring to stake`;
   }
 
