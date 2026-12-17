@@ -67,6 +67,31 @@ def camp(fid, hearth_parts, person_parts):
     export(join(person_parts, "person"), folder, "person")
 
 
+def furnish(fid, primary, secondary):
+    folder_pieces = {
+        "wall": [
+            add("cube", primary, size=1, location=(0, 0, 0.45), scale=(2.0, 0.35, 0.8)),
+            add("cube", secondary, size=1, location=(0, 0, 0.95), scale=(2.1, 0.4, 0.16)),
+        ],
+        "shelter": [
+            add("cube", primary, size=1, location=(-0.7, -0.45, 0.6), scale=(0.14, 0.14, 1.2)),
+            add("cube", primary, size=1, location=(0.7, -0.45, 0.6), scale=(0.14, 0.14, 1.2)),
+            add("cube", secondary, size=1, location=(0, 0, 1.35), rotation=(0.7, 0, 0), scale=(1.7, 0.9, 0.08)),
+        ],
+        "stake": [
+            add("cylinder", primary, radius=0.08, depth=1.2, vertices=5, location=(0, 0, 0.6)),
+            add("cone", secondary, radius1=0.12, radius2=0.0, depth=0.28, vertices=5, location=(0, 0, 1.3)),
+        ],
+        "crop": [
+            add("cylinder", secondary, radius=0.55, depth=0.1, vertices=6, location=(0, 0, 0.05)),
+            add("cone", primary, radius1=0.08, radius2=0.0, depth=0.7, vertices=4, location=(0, 0, 0.4)),
+        ],
+    }
+    folder = os.path.join(EXPORT, fid)
+    for name, parts in folder_pieces.items():
+        export(join(parts, name), folder, name)
+
+
 def main():
     clear_scene()
     glass = material("glass", (0.75, 0.9, 0.95), 0.15)
@@ -187,6 +212,15 @@ def main():
             add("uv_sphere", cloth, radius=0.16, segments=6, ring_count=4, location=(0, 0, 1.7)),
         ],
     )
+    furnish("f02", glass, ice)
+    furnish("f03", iron, soot)
+    furnish("f04", paper, moth)
+    furnish("f05", shell, brine)
+    furnish("f06", cable, cable)
+    furnish("f07", dish, dish)
+    furnish("f08", veil, veil)
+    furnish("f09", suit, visor)
+    furnish("f10", staff, cloth)
     print("camps", "f02-f10")
 
 

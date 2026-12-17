@@ -248,6 +248,38 @@ function outsideHomes(size, sockets, rules, x, y) {
   return true;
 }
 
+function starterCamp(terrain, size, site, food, rules) {
+  const taken = new Set([`${site.x},${site.y}`, ...food.map((cell) => `${cell.x},${cell.y}`)]);
+  const found = [];
+  const kinds = ["shelter", "wall"];
+  for (let radius = 3; radius <= rules.homeRadius && found.length < kinds.length; radius++) {
+    for (let step = 0; step < 16 && found.length < kinds.length; step++) {
+      const x = site.x + Math.round(Math.cos((step / 16) * Math.PI * 2) * radius);
+      const y = site.y + Math.round(Math.sin((step / 16) * Math.PI * 2) * radius);
+      if (!inBounds(size, x, y)) continue;
+      if (terrain.water[idx(size, x, y)]) continue;
+      const key = `${x},${y}`;
+      if (taken.has(key)) continue;
+      taken.add(key);
+      found.push({ x, y, kind: kinds[found.length] });
+    }
+  }
+  return found;
+}
+
+function groveCover(terrain, size, sockets, rules) {
+  const out = [];
+  for (let y = 2; y < size - 2 && out.length < 80; y += 4) {
+    for (let x = 2; x < size - 2 && out.length < 80; x += 4) {
+      const i = idx(size, x, y);
+      if (terrain.water[i] || terrain.fertility[i] < 170) continue;
+      if (!outsideHomes(size, sockets, rules, x, y)) continue;
+      out.push({ x, y, kind: "scrub" });
+    }
+  }
+  return out;
+}
+
 function scatter(terrain, size, sockets, rng, count, kinds, rules, landOnly) {
   const placed = [];
   let guard = 0;
@@ -339,14 +371,17 @@ export function generateMap(seed, overrides = {}) {
     buildable: site.buildable,
     exits: site.exits,
     food: food[id],
+    camp: starterCamp(terrain, size, site, food[id], rules),
   }));
   let wrecks;
   let wildlife;
   let stones;
+  let groves;
   try {
     wrecks = scatter(terrain, size, detailed, rng, rules.wreckCount, WRECKS, rules, true);
     wildlife = scatter(terrain, size, detailed, rng, rules.wildlifeCount, WILDLIFE, rules, true);
     stones = scatter(terrain, size, detailed, rng, 36, ["rock"], rules, true);
+    groves = groveCover(terrain, size, detailed, rules);
   } catch (err) {
     if (err instanceof SeedRejected) err.seed = seedText;
     throw err;
@@ -368,5 +403,6 @@ export function generateMap(seed, overrides = {}) {
     wrecks,
     wildlife,
     stones,
+    groves,
   };
 }

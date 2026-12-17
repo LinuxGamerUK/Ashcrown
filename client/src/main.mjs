@@ -31,6 +31,7 @@ try {
   let beast = createStalker(map, hearth);
   let order = null;
   let rival = createRival(map, 1);
+  rival.buildings = map.sockets.find((site) => site.id === 1).camp.map((building) => ({ ...building }));
 
   const renderer = new THREE.WebGPURenderer({
     antialias: true,
@@ -68,7 +69,7 @@ try {
   }
   for (let id = 2; id <= 10; id++) {
     const fid = `f${String(id).padStart(2, "0")}`;
-    for (const name of ["hearth", "person"]) {
+    for (const name of ["hearth", "person", "wall", "shelter", "stake", "crop"]) {
       jobs.push(loader.loadAsync(`/art/export/glb/${fid}/${name}.glb`).then((gltf) => {
         kits[`${fid}-${name}`] = gltf.scene;
       }));
@@ -95,6 +96,7 @@ try {
   }
   for (const wreck of map.wrecks) drop(wreck.kind, wreck.x, wreck.y);
   for (const stone of map.stones) drop("rock", stone.x, stone.y);
+  for (const grove of map.groves) drop("scrub", grove.x, grove.y);
   for (const animal of map.wildlife) {
     if (animal.kind === "grazer") drop("scrub", animal.x, animal.y);
     else if (animal.kind === "burrower") drop("rock", animal.x, animal.y);
@@ -131,6 +133,12 @@ try {
       const model = kit(key);
       model.position.copy(ground(site.x, site.y, 0));
       markers.add(model);
+      for (const building of site.camp) {
+        const builtKey = site.id === 0 ? building.kind : `${fid}-${building.kind}`;
+        const piece = kit(builtKey);
+        piece.position.copy(ground(building.x, building.y, 0));
+        markers.add(piece);
+      }
     }
     for (const building of stakes) {
       const kind = building.kind === "wall" || building.kind === "shelter" ? building.kind : "stake";
@@ -225,7 +233,9 @@ try {
       return;
     }
     try {
-      stakes = placeBuilding(hearth, stakes, x, y, tool, plot);
+      const occupied = stakes.concat(map.sockets.flatMap((site) => site.camp));
+      const next = placeBuilding(hearth, occupied, x, y, tool, plot);
+      stakes = stakes.concat(next[next.length - 1]);
       redraw();
     } catch (err) {
       if (err instanceof PlacementRejected && err.message === "outside the hearth") {
@@ -283,15 +293,31 @@ try {
     plotMesh.scale.y = 0.3 + (plot.growth / 100) * 0.7;
   }
 
+  function worldBlocks(x, y) {
+    if (blocksOf(stakes)(x, y)) return true;
+    for (const site of map.sockets) {
+      for (const building of site.camp) {
+        if (building.kind === "wall" && building.x === x && building.y === y) return true;
+      }
+    }
+    return false;
+  }
+
+  function worldShelter() {
+    if (hasShelter(stakes)) return true;
+    const site = map.sockets.find((entry) => entry.id === hearth.socketId);
+    return site.camp.some((building) => building.kind === "shelter");
+  }
+
   const life = setInterval(() => {
     if (person.alive) {
       ({ person, plot, order } = stepPerson(person, hearth, plot, {
-        blocks: blocksOf(stakes),
-        shelter: hasShelter(stakes),
+        blocks: worldBlocks,
+        shelter: worldShelter(),
         order,
       }));
       if (person.alive && beast.alive) {
-        ({ person, beast } = stepCombat(person, beast, hearth, blocksOf(stakes)));
+        ({ person, beast } = stepCombat(person, beast, hearth, worldBlocks));
       }
     }
     if (rival.person.alive) rival = stepRival(rival);

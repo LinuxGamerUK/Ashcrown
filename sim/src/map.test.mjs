@@ -98,6 +98,16 @@ test("biomes and stones come from the seed and stay off the homes", () => {
     }
   }
   assert.equal(sawWater && sawShore && sawLand, true);
+  for (const site of map.sockets) {
+    assert.deepEqual(site.camp.map((building) => building.kind), ["shelter", "wall"]);
+    for (const building of site.camp) {
+      assert.equal(map.layers.water[building.y * map.size + building.x], 0);
+      assert.ok(Math.hypot(building.x - site.x, building.y - site.y) <= map.rules.homeRadius);
+      assert.ok(site.food.every((cell) => cell.x !== building.x || cell.y !== building.y));
+    }
+  }
+  assert.ok(map.groves.length > 0);
+  assert.deepEqual(map.groves, again.groves);
   const limit = map.rules.homeRadius + 8;
   for (const stone of map.stones) {
     assert.equal(map.layers.water[stone.y * map.size + stone.x], 0);

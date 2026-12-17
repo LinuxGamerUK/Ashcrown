@@ -18,7 +18,7 @@ The seed always places ten start sockets. Fewer players occupy a subset. The ser
 12. PvP damage, and a reconnect that does not rewind the match.
 13. First real art pass. One faction. Started: the Parish blockout is in the scene. Flat colour, no textures. Not finished.
 14. A second faction that breaks a rule the first one relies on. The zone follows a moving home, or units go useless off a network.
-15. The other eight factions, one at a time. Each socket now wears its own camp (a hearth and a person). Only the Parish has buildings. The land is shore, ash, scrub, and highland, with stones and wreck meshes. Not the finished map, and not a full kit per race.
+15. The other eight factions, one at a time. Each socket starts with a shelter and a wall in that faction's kit, and scrub grows on the fertile ground outside the homes. Only the Parish kit was modelled by hand. The other nine buildings are still a shared blockout shape in their own colours. Not a finished faction.
 
 Attacking is legal from the start, except while headquarters are still being placed: until every hearth is down, players cannot hurt each other or build inside someone else's home. The world is not part of that truce.
 
